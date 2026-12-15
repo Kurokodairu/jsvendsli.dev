@@ -116,7 +116,7 @@ section {
 }
 @keyframes blink { 50% { opacity: 0; } }
 
-.contact { min-height: 180vh; justify-content: flex-end; padding-bottom: 32vh; }
+.contact { min-height: 100vh; justify-content: center; padding-top: 10vh; }
 .code {
   font-family: var(--mono);
   font-size: var(--term);
@@ -145,7 +145,7 @@ section {
 /* intro elements start hidden from the very first paint (JS fades them in) */
 .js .hero h1, .js .hero .sub, .js .top, .js .hint { opacity: 0; }
 
-.homelab { min-height: 150vh; justify-content: center; }
+.homelab { min-height: 100vh; justify-content: center; padding-top: 12vh; }
 .hl-head {
   display: flex;
   justify-content: space-between;
