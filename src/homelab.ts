@@ -4,7 +4,8 @@
 // the tree is drawn from SKELETON with grey dots and the summary stays quiet.
 
 type Service = [name: string, up: boolean | null];
-type Machine = { name: string; kind: string; services: Service[]; helpers?: [up: number, total: number] };
+// `up` is the machine's own status (single-purpose machines); docker/media have none
+type Machine = { name: string; kind: string; up?: boolean | null; services: Service[]; helpers?: [up: number | null, total: number] };
 type Feed = { up: number; total: number; machines: Machine[] };
 
 const FEED = 'https://status.jsvendsli.dev/status.json';
@@ -19,25 +20,20 @@ const ABOUT: Record<string, string> = {
   adguard: 'DNS and ad blocking for the house',
   files: 'file sharing',
   homepage: 'dashboard of all of this',
-  kuma: 'watches everything here (and feeds these dots)',
+  'uptime-kuma': 'watches everything here (and feeds these dots)',
   minecraft: 'server for friends',
   'home-assistant': 'lights, curtains, automations',
   devserver: 'where this site was built',
 };
 
 const s = (names: string[]): Service[] => names.map((n) => [n, null]);
+const one = (name: string, kind: string): Machine => ({ name, kind, up: null, services: [] });
 const SKELETON: Machine[] = [
-  { name: 'proxmox', kind: 'host', services: s(['proxmox']) },
-  { name: 'docker', kind: 'vm', services: s(['pocket-id', 'crypto', 'dice', 'tinyauth', 'beszel', 'dashboard', 'homelab-hub', 'it-tools', 'n8n', 'beszel-agent', 'crypto-updater', 'socket-proxy', 'watchtower']) },
-  { name: 'media', kind: 'lxc', services: s(['jellyfin', 'fileflows', 'seerr', 'beszel-agent', 'socket-proxy', 'watchtower']), helpers: [0, 8] },
-  { name: 'caddy', kind: 'lxc', services: s(['https']) },
-  { name: 'adguard', kind: 'lxc', services: s(['dns', 'web']) },
-  { name: 'files', kind: 'lxc', services: s(['copyparty']) },
-  { name: 'homepage', kind: 'lxc', services: s(['homepage']) },
-  { name: 'kuma', kind: 'lxc', services: s(['uptime-kuma']) },
-  { name: 'minecraft', kind: 'lxc', services: s(['server']) },
-  { name: 'home-assistant', kind: 'vm', services: s(['home-assistant']) },
-  { name: 'devserver', kind: 'vm', services: s(['affine']) },
+  one('proxmox', 'host'),
+  { name: 'docker', kind: 'vm', services: s(['pocket-id', 'crypto', 'dice', 'tinyauth', 'beszel', 'dashboard', 'homelab-hub', 'it-tools', 'n8n']), helpers: [null, 4] },
+  { name: 'media', kind: 'lxc', services: s(['jellyfin', 'fileflows', 'seerr']), helpers: [null, 11] },
+  one('caddy', 'lxc'), one('adguard', 'lxc'), one('files', 'lxc'), one('homepage', 'lxc'),
+  one('uptime-kuma', 'lxc'), one('minecraft', 'lxc'), one('home-assistant', 'vm'), one('devserver', 'vm'),
 ];
 
 const esc = (t: string) => t.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
@@ -57,12 +53,14 @@ function charWidth(pre: HTMLElement) {
 // services after it in columns, wrapping under a │ when they don't fit.
 function layout(machines: Machine[], cols: number): string[] {
   const [root, ...rest] = machines;
-  const nameW = Math.max(...rest.map((m) => m.name.length)) + 2;
+  const own = (m: Machine) => (m.up !== undefined ? ' ' + dot(m.up) : '');
+  const labelLen = (m: Machine) => m.name.length + (m.up !== undefined ? 2 : 0);
+  const nameW = Math.max(...rest.filter((m) => m.services.length || m.helpers).map(labelLen), 4) + 2;
   const items = (m: Machine) => {
     const list = m.services.map(([n, up]) => ({ text: n, html: `${dot(up)} <span class="svc">${esc(n)}</span>` }));
     if (m.helpers) {
       const [up, total] = m.helpers;
-      const hu = total === 0 ? null : up === total;
+      const hu = up === null || total === 0 ? null : up === total; // null = unknown, grey
       list.push({ text: `+${total} helpers`, html: `${dot(hu)} <span class="svc dim">+${total} helpers</span>` });
     }
     return list;
@@ -70,16 +68,16 @@ function layout(machines: Machine[], cols: number): string[] {
   const itemW = Math.max(...machines.flatMap((m) => items(m).map((i) => i.text.length))) + 4;
 
   const lines: string[] = [];
-  const rootUp = root.services[0]?.[1] ?? null;
-  lines.push(`<span class="m" title="${esc(ABOUT[root.name] ?? '')}">${esc(root.name)}</span> ${dot(rootUp)}`);
+  lines.push(`<span class="m" title="${esc(ABOUT[root.name] ?? '')}">${esc(root.name)}</span>${own(root)}`);
 
   rest.forEach((m, i) => {
     const last = i === rest.length - 1;
     const branch = last ? '└─ ' : '├─ ';
     const cont = last ? '   ' : '│  ';
-    const label = `<span class="m" title="${esc(ABOUT[m.name] ?? '')}">${esc(m.name)}</span>`;
-    const fill = ' ' + '─'.repeat(Math.max(1, nameW - m.name.length - 1)) + ' ';
+    const label = `<span class="m" title="${esc(ABOUT[m.name] ?? '')}">${esc(m.name)}</span>${own(m)}`;
+    const fill = ' ' + '─'.repeat(Math.max(1, nameW - labelLen(m) - 1)) + ' ';
     const list = items(m);
+    if (!list.length) { lines.push(`<span class="br">${branch}</span>${label}`); return; } // single-purpose machine
     const pad = (it: { text: string; html: string }) => it.html + ' '.repeat(Math.max(1, itemW - it.text.length - 2));
 
     // services on the machine's own line, unless wrapping under it fits more per row (phones)
@@ -131,7 +129,7 @@ export function initHomelab(): { pre: HTMLElement; lines: () => HTMLElement[] } 
       machines = feed.machines;
       summary(feed);
     } catch {
-      machines = machines.map((m) => ({ ...m, services: m.services.map(([n]) => [n, null] as Service), helpers: m.helpers ? [0, m.helpers[1]] : undefined }));
+      machines = machines.map((m) => ({ ...m, up: m.up === undefined ? undefined : null, services: m.services.map(([n]) => [n, null] as Service), helpers: m.helpers ? [null, m.helpers[1]] : undefined }));
       summary(null);
     }
     render();

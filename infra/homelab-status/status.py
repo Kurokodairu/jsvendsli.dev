@@ -12,48 +12,54 @@ SLUG = os.environ.get("SLUG", "sites")
 ORIGINS = [o.strip() for o in os.environ.get("ALLOW_ORIGINS", "https://jsvendsli.dev").split(",") if o.strip()]
 TTL = 30
 
-# Allowlist: Kuma monitor name -> (machine, public name). Monitors not listed here
-# are never published, so a new monitor in Kuma can't leak by accident.
+# Allowlist: Kuma monitor name -> (machine, public service name). A service name of
+# None means the monitor is the machine's own status (all of them must be up).
+# HELPER marks plumbing containers, published only as a count per machine.
+# Monitors not listed here are never published, so new ones can't leak by accident.
+_cache = {"t": 0.0, "body": None}
+
+HELPER = "+helper"
 MACHINES = [
     ("proxmox", "host"), ("docker", "vm"), ("media", "lxc"), ("caddy", "lxc"),
-    ("adguard", "lxc"), ("files", "lxc"), ("homepage", "lxc"), ("kuma", "lxc"),
+    ("adguard", "lxc"), ("files", "lxc"), ("homepage", "lxc"), ("uptime-kuma", "lxc"),
     ("minecraft", "lxc"), ("home-assistant", "vm"), ("devserver", "vm"),
 ]
 MAP = {
-    "Proxmox": ("proxmox", "proxmox"),
+    "Proxmox": ("proxmox", None),
     "Pocket ID": ("docker", "pocket-id"),
     "tinyauth": ("docker", "tinyauth"),
     "dice": ("docker", "dice"),
     "devpage (jsvendsli.dev)": ("docker", "crypto"),
-    "devpage-updater (apps)": ("docker", "crypto-updater"),
     "dashboard": ("docker", "dashboard"),
     "n8n": ("docker", "n8n"),
     "Beszel": ("docker", "beszel"),
     "homelab-hub": ("docker", "homelab-hub"),
     "it-tools": ("docker", "it-tools"),
-    "beszel-agent (apps)": ("docker", "beszel-agent"),
-    "socket-proxy (apps)": ("docker", "socket-proxy"),
-    "watchtower (apps)": ("docker", "watchtower"),
+    "devpage-updater (apps)": ("docker", HELPER),
+    "beszel-agent (apps)": ("docker", HELPER),
+    "socket-proxy (apps)": ("docker", HELPER),
+    "watchtower (apps)": ("docker", HELPER),
     "Jellyfin": ("media", "jellyfin"),
     "Seerr": ("media", "seerr"),
     "FileFlows": ("media", "fileflows"),
-    "beszel-agent (media)": ("media", "beszel-agent"),
-    "socket-proxy (media)": ("media", "socket-proxy"),
-    "watchtower (media)": ("media", "watchtower"),
-    "Caddy HTTPS": ("caddy", "https"),
-    "AdGuard DNS": ("adguard", "dns"),
-    "AdGuard Home": ("adguard", "web"),
-    "files (copyparty)": ("files", "copyparty"),
-    "Homepage": ("homepage", "homepage"),
-    "Minecraft (public 25565)": ("minecraft", "server"),
-    "Home Assistant": ("home-assistant", "home-assistant"),
-    "HomeAssistant": ("home-assistant", "home-assistant"),  # ping + http merge into one
-    "AFFiNE": ("devserver", "affine"),
+    "beszel-agent (media)": ("media", HELPER),
+    "socket-proxy (media)": ("media", HELPER),
+    "watchtower (media)": ("media", HELPER),
+    # the download stack: count only, never by name
+    "Sonarr": ("media", HELPER), "Radarr": ("media", HELPER), "Prowlarr": ("media", HELPER),
+    "qBittorrent": ("media", HELPER), "bazarr (media)": ("media", HELPER),
+    "flaresolverr (media)": ("media", HELPER), "gluetun (media)": ("media", HELPER),
+    "notifiarr (media)": ("media", HELPER),
+    "Caddy HTTPS": ("caddy", None),
+    "AdGuard DNS": ("adguard", None),
+    "AdGuard Home": ("adguard", None),
+    "files (copyparty)": ("files", None),
+    "Homepage": ("homepage", None),
+    "Minecraft (public 25565)": ("minecraft", None),
+    "Home Assistant": ("home-assistant", None),
+    "HomeAssistant": ("home-assistant", None),
+    "AFFiNE": ("devserver", None),
 }
-# The download stack: published only as a count on the media box, never by name.
-HELPERS = {"Sonarr", "Radarr", "Prowlarr", "qBittorrent", "bazarr (media)", "flaresolverr (media)",
-           "gluetun (media)", "notifiarr (media)"}
-_cache = {"t": 0.0, "body": None}
 
 
 def kuma(path):
@@ -64,26 +70,35 @@ def kuma(path):
 def build():
     page = kuma(f"/api/status-page/{SLUG}")
     beats = kuma(f"/api/status-page/heartbeat/{SLUG}")["heartbeatList"]
-    state = {}  # (machine, name) -> up; merged entries must all be up
-    helpers_up = helpers_total = 0
+    own, services, helpers = {}, {}, {}  # machine -> up / (machine, svc) -> up / machine -> [up, total]
     for group in page["publicGroupList"]:
         for m in group["monitorList"]:
+            if m["name"] not in MAP:
+                continue
             b = beats.get(str(m["id"])) or []
             up = bool(b) and b[-1].get("status") == 1
-            if m["name"] in HELPERS:
-                helpers_total += 1
-                helpers_up += up
-            elif m["name"] in MAP:
-                key = MAP[m["name"]]
-                state[key] = state.get(key, True) and up
-    state[("kuma", "uptime-kuma")] = True  # this answer came from Kuma, so it's up
+            mach, svc = MAP[m["name"]]
+            if svc is None:
+                own[mach] = own.get(mach, True) and up
+            elif svc == HELPER:
+                h = helpers.setdefault(mach, [0, 0])
+                h[0] += up
+                h[1] += 1
+            else:
+                services[(mach, svc)] = services.get((mach, svc), True) and up
+    own["uptime-kuma"] = True  # this answer came from Kuma, so it's up
     machines = []
     for name, kind in MACHINES:
-        services = [[svc, up] for (mach, svc), up in state.items() if mach == name]
-        extra = {"helpers": [helpers_up, helpers_total]} if name == "media" and helpers_total else {}
-        machines.append({"name": name, "kind": kind, "services": services, **extra})
-    up = sum(state.values()) + helpers_up
-    return {"updated": int(time.time()), "up": up, "total": len(state) + helpers_total, "machines": machines}
+        entry = {"name": name, "kind": kind, "services": [[svc, up] for (mach, svc), up in services.items() if mach == name]}
+        if name in own:
+            entry["up"] = own[name]
+        if name in helpers:
+            entry["helpers"] = helpers[name]
+        machines.append(entry)
+    ups = list(own.values()) + list(services.values())
+    up = sum(ups) + sum(h[0] for h in helpers.values())
+    total = len(ups) + sum(h[1] for h in helpers.values())
+    return {"updated": int(time.time()), "up": up, "total": total, "machines": machines}
 
 
 class Handler(BaseHTTPRequestHandler):
