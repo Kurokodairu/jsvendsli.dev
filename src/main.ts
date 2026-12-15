@@ -3,6 +3,7 @@ import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import Lenis from 'lenis';
 import { createScene } from './scene';
+import { initHomelab } from './homelab';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -75,16 +76,31 @@ gsap.matchMedia().add({ wide: '(min-aspect-ratio: 1/1)', tall: '(max-aspect-rati
   gsap.timeline({
     scrollTrigger: { trigger: 'main', start: 'top top', end: 'bottom bottom', scrub: 1.2 },
   })
-    .to(state, { scatter: 1, y: 1.2, duration: 0.45, ease: 'none' }, 0)
+    // falls away before the homelab map, re-forms at contact
+    .to(state, { scatter: 1, y: 1.2, duration: 0.22, ease: 'none' }, 0)
     .to(state, wide
-      ? { scatter: 0, x: 3.7, y: -0.9, scale: 0.42, duration: 0.35, ease: 'none' }
-      : { scatter: 0, x: 0, y: 1.3, scale: 0.95, duration: 0.35, ease: 'none' }, 0.6);
+      ? { scatter: 0, x: 3.7, y: -0.9, scale: 0.42, duration: 0.25, ease: 'none' }
+      : { scatter: 0, x: 0, y: 1.3, scale: 0.95, duration: 0.25, ease: 'none' }, 0.72);
 });
 
 gsap.to('.hero-text, .hint-wrap', {
   y: -80, opacity: 0, ease: 'none',
   scrollTrigger: { trigger: '.hero', start: 'top top', end: 'bottom 30%', scrub: true },
 });
+
+// homelab: the tree types itself out when it scrolls into view, then stays live
+const homelab = initHomelab();
+if (homelab) {
+  const reveal = () => {
+    const tl = gsap.timeline({ onComplete: () => { homelab.pre.classList.add('revealed'); gsap.set(homelab.lines(), { clearProps: 'clipPath' }); } });
+    homelab.lines().forEach((ln) => {
+      const n = Math.max(1, (ln.textContent ?? '').trimEnd().length);
+      tl.fromTo(ln, { clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0% 0 0)', duration: Math.min(0.5, n * 0.006), ease: `steps(${Math.min(n, 60)})` }, '+=0.03');
+    });
+  };
+  if (reduced) homelab.pre.classList.add('revealed');
+  else ScrollTrigger.create({ trigger: '.homelab .tree', start: 'top 80%', once: true, onEnter: reveal });
+}
 
 // contact: the code block types itself out, line by line
 const typing = gsap.timeline({ paused: true });

@@ -145,6 +145,33 @@ section {
 /* intro elements start hidden from the very first paint (JS fades them in) */
 .js .hero h1, .js .hero .sub, .js .top, .js .hint { opacity: 0; }
 
+.homelab { min-height: 150vh; justify-content: center; }
+.hl-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  font-family: var(--mono);
+  font-size: clamp(14px, 1.5vw, 22px);
+  margin-bottom: 1.2em;
+}
+.hl-head .c { color: #555; font-style: italic; }
+.hl-sum { color: var(--dim); }
+.tree {
+  font-family: var(--mono);
+  font-size: clamp(11px, 1.12vw, 17px);
+  line-height: 1.75;
+  white-space: pre;
+  overflow: hidden;
+  color: #9a9a9a;
+}
+.tree .m { color: var(--fg); cursor: help; }
+.tree .br { color: #3c3c3c; }
+.tree .svc.dim { color: #5c5c5c; }
+.tree:not(.revealed) .ln { clip-path: inset(0 100% 0 0); }
+.dot { color: #333; transition: color .4s; }
+.dot.up { color: var(--accent); }
+.dot.down { color: #ff5f5f; animation: blink 1.06s steps(1) infinite; }
+
 @media (prefers-reduced-motion: reduce) {
   .js .hero h1, .js .hero .sub, .js .top, .js .hint { opacity: 1; }
   .hint span { animation: none; }

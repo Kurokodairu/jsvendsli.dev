@@ -1,0 +1,21 @@
+# Public on/off feed for the homelab map on jsvendsli.dev (see status.py).
+# Exposed only as https://status.jsvendsli.dev/status.json via Caddy (LXC 106, apps.tsv).
+services:
+  homelab-status:
+    image: python:3.13-alpine
+    container_name: homelab-status
+    restart: unless-stopped
+    command: ["python", "/app/status.py"]
+    volumes:
+      - ./status.py:/app/status.py:ro
+    ports:
+      - "10.10.10.100:8097:8080"
+    environment:
+      KUMA: http://10.10.10.102:3001
+      SLUG: sites
+      # the live site, plus the devserver preview (vite preview on :4173) for local testing
+      ALLOW_ORIGINS: https://jsvendsli.dev,http://devserver:4173,http://100.118.107.14:4173
+    read_only: true
+    user: "65534:65534"
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]

@@ -62,7 +62,7 @@ const pointsVert = /* glsl */ `
     float s = clamp(uScatter * 1.9 - order * 0.7 - aRand.y * 0.2, 0.0, 1.0);
     float loose = smoothstep(0.0, 0.25, s);
     p += (aRand - 0.5) * vec3(0.8, 0.4, 0.8) * loose / uScale;
-    p.y -= s * s * (5.0 + aRand.x * 7.0) / uScale;
+    p.y -= s * s * (7.0 + aRand.x * 9.0) / uScale;
     p.x += sin(uTime * 1.3 + aRand.z * 40.0) * 0.08 * loose / uScale;
 
     vec4 mv = modelViewMatrix * vec4(p, 1.0);
@@ -80,7 +80,7 @@ const pointsVert = /* glsl */ `
 
     // once loose, only a sparse sixth of the characters stay, a few in green
     float keep = step(aRand.z, 0.16);
-    vFade = mix(1.0, keep, loose);
+    vFade = mix(1.0, keep, loose) * (1.0 - smoothstep(0.8, 1.0, s)); // gone by the end of the fall
     vLight = mix(vLight, 0.45 + aRand.x * 0.55, loose);
     vAccent = mix(vAccent, step(0.9, aRand.y), loose);
   }
