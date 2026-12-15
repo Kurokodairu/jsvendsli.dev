@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="color-scheme" content="dark">
+  <meta name="robots" content="noindex">
+  <title>Not found</title>
+  <style>html { background: #000; color: #555; font: 14px ui-monospace, monospace; }</style>
+  <script>
+    // Old desk links (jsvendsli.dev/login, /api/...) moved to crypto.jsvendsli.dev.
+    // Anything else that doesn't exist goes home.
+    var p = location.pathname;
+    if (/^\/(login|logout|api)(\/|$)/.test(p)) location.replace('https://crypto.jsvendsli.dev' + p + location.search + location.hash);
+    else location.replace('/');
+  </script>
+</head>
+<body></body>
+</html>
