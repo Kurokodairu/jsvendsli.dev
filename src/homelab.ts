@@ -102,22 +102,27 @@ function layout(machines: Machine[], cols: number): string[] {
   return lines;
 }
 
-export function initHomelab(): { pre: HTMLElement; lines: () => HTMLElement[] } | null {
+export function initHomelab(): HTMLElement | null {
   const pre = document.querySelector<HTMLElement>('.homelab .tree');
   const sum = document.querySelector<HTMLElement>('.homelab .hl-sum');
   if (!pre || !sum) return null;
 
   let machines = SKELETON;
+  let previous = '';
+  let cols = 0;
 
   function render() {
-    const cols = Math.floor(pre!.clientWidth / charWidth(pre!));
-    pre!.innerHTML = layout(machines, cols).map((l) => `<span class="ln">${l}</span>`).join('\n');
+    const html = layout(machines, cols).map((l) => `<span class="ln">${l}</span>`).join('\n');
+    if (html === previous) return;
+    previous = html;
+    pre!.innerHTML = html;
   }
 
   function summary(feed: Feed | null) {
-    if (!feed) { sum!.innerHTML = ''; return; }
-    const all = feed.up === feed.total;
-    sum!.innerHTML = `${dot(all)} ${feed.up}/${feed.total} up`;
+    const label = feed ? `${feed.up}/${feed.total} up` : '';
+    if (sum!.textContent !== (feed ? '● ' + label : '')) {
+      sum!.innerHTML = feed ? `${dot(feed.up === feed.total)} ${esc(label)}` : '';
+    }
   }
 
   async function refresh() {
@@ -135,10 +140,17 @@ export function initHomelab(): { pre: HTMLElement; lines: () => HTMLElement[] } 
     render();
   }
 
-  render();
+  function measure() {
+    const width = Math.floor(pre!.clientWidth / charWidth(pre!));
+    if (width === cols) return;
+    cols = width;
+    render();
+  }
+  measure();
+  document.fonts.ready.then(measure);
   refresh();
   setInterval(() => { if (!document.hidden) refresh(); }, REFRESH_MS);
   let t = 0;
-  window.addEventListener('resize', () => { clearTimeout(t); t = window.setTimeout(render, 150); });
-  return { pre, lines: () => [...pre.querySelectorAll<HTMLElement>('.ln')] };
+  window.addEventListener('resize', () => { clearTimeout(t); t = window.setTimeout(measure, 150); });
+  return pre;
 }

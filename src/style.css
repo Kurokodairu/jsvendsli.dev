@@ -20,10 +20,19 @@
 * { box-sizing: border-box; margin: 0; }
 
 html { background: #000; color-scheme: dark; }
-html.lenis, html.lenis body { height: auto; }
-.lenis.lenis-smooth { scroll-behavior: auto !important; }
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.lenis) { scroll-behavior: smooth; scroll-snap-type: y proximity; }
+  .hero, .work, .contact { scroll-snap-align: start; }
+  .hero-text, .hint {
+    opacity: calc(1 - var(--fade, 0));
+    transform: translateY(calc(-80px * var(--fade, 0)));
+  }
+  .hero .sub { animation: appear 1s 1.1s backwards; }
+}
+@keyframes appear { from { opacity: 0; transform: translateY(12px); } }
 
 body {
+  position: relative;
   background: #000;
   color: var(--fg);
   font-family: var(--sans);
@@ -54,16 +63,16 @@ a { color: inherit; text-decoration: none; }
   font-family: var(--mono);
   font-size: 13px;
   letter-spacing: 0.02em;
-  mix-blend-mode: difference;
+  background: linear-gradient(#000 0 65%, transparent);
 }
 .top .mark span { color: var(--dim); }
-.top nav { display: flex; gap: 28px; }
+.top nav { display: flex; gap: clamp(12px, 3vw, 28px); }
 .top nav a { color: var(--dim); transition: color .2s; }
 .top nav a:hover { color: var(--fg); }
 
 main { position: relative; z-index: 1; }
 
-section {
+.hero, .work, .contact {
   min-height: 100vh;
   padding: 0 clamp(20px, 6vw, 96px);
   display: flex;
@@ -71,7 +80,15 @@ section {
   justify-content: center;
 }
 
-.hero { justify-content: flex-end; padding-bottom: clamp(40px, 9vh, 96px); }
+.hero { position: relative; justify-content: flex-end; padding-bottom: clamp(40px, 9vh, 96px); }
+.fallback {
+  position: absolute;
+  top: 45%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  font: min(1.85vw, 3vh) / 1 var(--mono);
+  color: #aaa;
+}
 .hero h1 {
   font-family: var(--mono);
   font-weight: 500;
@@ -84,7 +101,7 @@ section {
   font-family: var(--mono);
   font-size: var(--term);
   line-height: 1.55;
-  color: #555;
+  color: var(--dim);
   font-style: italic;
 }
 .hint {
@@ -116,17 +133,41 @@ section {
 }
 @keyframes blink { 50% { opacity: 0; } }
 
-.contact { min-height: 100vh; justify-content: center; padding-top: 10vh; }
+footer {
+  position: absolute;
+  inset: auto 0 0;
+  z-index: 1;
+  display: flex;
+  justify-content: space-between;
+  padding: 20px clamp(20px, 4vw, 48px);
+  font-size: 12px;
+  color: var(--dim);
+}
+footer time { white-space: nowrap; }
+footer span {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px 1.2em;
+  margin-left: 1em;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+footer a:hover { color: var(--fg); }
+
+.contact { padding-top: 10vh; font-size: min(var(--term), 4.1vw); }
+.contact h2 { font-size: inherit; line-height: 1.55; }
+.curl { color: var(--dim); font: clamp(12px, 1vw, 15px) var(--mono); margin-top: 1.6em; user-select: all; }
 .code {
   font-family: var(--mono);
-  font-size: var(--term);
+  font-size: inherit;
   line-height: 1.55;
   letter-spacing: -0.01em;
   white-space: pre;
   width: fit-content;
 }
 .code .ln { display: inline-block; }
-.code .c { color: #555; font-style: italic; }
+.code code { font-family: inherit; }
 .code .k { color: #8a8a8a; }
 .code .v { color: var(--fg); }
 .code .key { color: #cfcfcf; }
@@ -142,10 +183,27 @@ section {
 .code .s:hover { background-size: 100% 1px; }
 .code .cursor { width: 0.6em; height: 1.05em; vertical-align: -0.18em; }
 
-/* intro elements start hidden from the very first paint (JS fades them in) */
-.js .hero h1, .js .hero .sub, .js .top, .js .hint { opacity: 0; }
-
-.homelab { min-height: 100vh; justify-content: center; padding-top: 12vh; }
+.work { padding-block: 12vh 6vh; gap: clamp(36px, 7vh, 84px); }
+.homelab { scroll-margin-top: 12vh; }
+.projects { scroll-margin-top: 64vh; }
+h2 { font: italic clamp(14px, 1.5vw, 22px) var(--mono); color: var(--dim); }
+.projects ul { list-style: none; padding: 0; margin-top: 1em; }
+.projects li {
+  display: grid;
+  grid-template-columns: 12ch 1fr;
+  color: #aaa;
+  font-size: clamp(13px, 1.12vw, 17px);
+  line-height: 1.9;
+}
+.projects a { color: var(--accent); justify-self: start; }
+.projects a:hover { text-decoration: underline; }
+/* Anchor navigation focuses the section. Keep the indicator on its heading. */
+section[tabindex="-1"]:focus { outline: none; }
+section[tabindex="-1"]:focus-visible :is(h1, h2) {
+  text-decoration: underline var(--accent);
+  text-underline-offset: 0.2em;
+}
+a:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 .hl-head {
   display: flex;
   justify-content: space-between;
@@ -154,7 +212,6 @@ section {
   font-size: clamp(14px, 1.5vw, 22px);
   margin-bottom: 1.2em;
 }
-.hl-head .c { color: #555; font-style: italic; }
 .hl-sum { color: var(--dim); }
 .tree {
   font-family: var(--mono);
@@ -167,12 +224,21 @@ section {
 .tree .m { color: var(--fg); cursor: help; }
 .tree .br { color: #3c3c3c; }
 .tree .svc.dim { color: #5c5c5c; }
-.tree:not(.revealed) .ln { clip-path: inset(0 100% 0 0); }
+.waiting .ln { clip-path: inset(0 100% 0 0); }
 .dot { color: #333; transition: color .4s; }
 .dot.up { color: var(--accent); }
 .dot.down { color: #ff5f5f; animation: blink 1.06s steps(1) infinite; }
 
+@media (max-width: 540px) {
+  .top { font-size: 12px; }
+  .top nav a[rel="me"] { display: none; }
+}
+@media (max-width: 365px) {
+  .top { padding-inline: 12px; font-size: 11px; }
+  .top nav { gap: 9px; }
+}
 @media (prefers-reduced-motion: reduce) {
-  .js .hero h1, .js .hero .sub, .js .top, .js .hint { opacity: 1; }
-  .hint span { animation: none; }
+  #gl { position: absolute; }
+  .hint span, .cursor, .dot.down { animation: none; }
+  .top nav a, .code .s, .dot { transition: none; }
 }

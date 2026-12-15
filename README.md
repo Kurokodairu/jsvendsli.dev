@@ -1,8 +1,8 @@
 # jsvendsli.dev
 
-Personal site: an ASCII crocodile (three.js point cloud rendered as characters) and contact links.
+Personal site: an ASCII crocodile (three.js point cloud rendered as characters), a live homelab map, projects and contact links.
 
-- `npm run dev` / `npm run build` (Vite, TypeScript, three.js, GSAP + ScrollTrigger, Lenis)
+- `npm run dev` / `npm run build` (Vite, TypeScript, Three.js, Lenis and Web Animations)
 - `src/croc.ts` models the croc in code (no model files), `src/scene.ts` renders it as ASCII
 - Deployed to GitHub Pages by `.github/workflows/pages.yml` on push to `main`
 - `public/sw.js` removes the service worker the old crypto desk installed on this domain;

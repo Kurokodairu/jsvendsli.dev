@@ -57,46 +57,55 @@ const mouthS = (x: number) => -0.12 + Math.max(0, 2.75 - x) * 0.55;
 
 function body(): THREE.BufferGeometry {
   const U = 320, V = 64;
-  const pos: number[] = [], col: number[] = [], idx: number[] = [];
+  const size = (U + 1) * (V + 1) * 3;
+  const pos = new Float32Array(size), col = new Float32Array(size);
+  const idx = new Uint16Array(U * V * 6);
+  let vertex = 0, index = 0;
+  // Every ring has the same cross-section angles.
+  const ring = Array.from({ length: V + 1 }, (_, j) => {
+    const a = j / V * Math.PI * 2;
+    const c = Math.cos(a), s = Math.sin(a);
+    return { c, s, z: se(c), y: se(s), bump: Math.max(0, Math.sin(a * 13)) ** 3 };
+  });
   for (let i = 0; i <= U; i++) {
     const x = X0 + ((X1 - X0) * i) / U;
     const { w, h, yc } = profile(x);
     const zc = swing(x);
-    for (let j = 0; j <= V; j++) {
-      const a = (j / V) * Math.PI * 2;
-      const c = Math.cos(a), s = Math.sin(a);
+    const ridge = Math.max(0, Math.sin(x * 23)) ** 3;
+    for (const { c, s, z, y, bump: crest } of ring) {
       let tone = 0;
       let r = 1;
       // scutes: rows of bumps along the back and tail
       if (s > 0.35 && x < 1.7) {
-        const bump = Math.max(0, Math.sin(x * 23)) ** 3 * Math.max(0, Math.sin(a * 13)) ** 3;
+        const bump = ridge * crest;
         r += bump * 0.09;
         tone = bump * 0.45;
       }
       // mouth: a dark line along the jaw that curls up toward the eye
       if (x > 2.15 && x < 4.85 && Math.abs(c) > 0.3 && Math.abs(s - mouthS(x)) < 0.075) tone = -1;
-      const zz = w * r * se(c);
-      const yy = s > 0 ? h * r * se(s) : h * 0.72 * se(s); // flatter belly
-      pos.push(x, yc + yy, zc + zz);
-      col.push(tone, 0, 0);
+      col[vertex] = tone;
+      pos[vertex++] = x;
+      pos[vertex++] = yc + h * r * y * (s > 0 ? 1 : 0.72);
+      pos[vertex++] = zc + w * r * z;
     }
   }
   for (let i = 0; i < U; i++) {
     for (let j = 0; j < V; j++) {
       const a = i * (V + 1) + j, b = a + V + 1;
-      idx.push(a, b, a + 1, b, b + 1, a + 1);
+      idx[index++] = a; idx[index++] = b; idx[index++] = a + 1;
+      idx[index++] = b; idx[index++] = b + 1; idx[index++] = a + 1;
     }
   }
   const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
-  g.setIndex(idx);
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  g.setIndex(new THREE.BufferAttribute(idx, 1));
   g.computeVertexNormals();
-  return g.toNonIndexed();
+  return g;
 }
 
 const sphere = (sx: number, sy: number, sz: number, x: number, y: number, z: number) => {
-  const g = new THREE.SphereGeometry(1, 40, 24);
+  const g = new THREE.SphereGeometry(1, 20, 12);
   g.scale(sx, sy, sz);
   g.translate(x, y, z);
   return g;
@@ -177,10 +186,13 @@ export function buildCroc(): Cloud {
     for (let i = 0; i < part.n; i++, k++) {
       sampler.sample(pos, nrm, hasColor ? col : undefined);
       // centre the croc around the origin
-      position.set([pos.x + 0.9, pos.y, pos.z], k * 3);
-      normal.set([nrm.x, nrm.y, nrm.z], k * 3);
+      pos.x += 0.9;
+      pos.toArray(position, k * 3);
+      nrm.toArray(normal, k * 3);
       tone[k] = part.tone ?? (hasColor ? col.r : 0);
-      rand.set([Math.random(), Math.random(), Math.random()], k * 3);
+      rand[k * 3] = Math.random();
+      rand[k * 3 + 1] = Math.random();
+      rand[k * 3 + 2] = Math.random();
     }
     part.geo.dispose();
   }
