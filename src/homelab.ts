@@ -13,7 +13,6 @@ const REFRESH_MS = 60_000;
 
 // what each machine is for (beside it when there is room, otherwise on hover)
 const ABOUT: Record<string, string> = {
-  proxmox: 'the one box everything below runs on',
   docker: 'VM with most of the apps',
   media: 'movies and shows',
   caddy: 'reverse proxy for every *.jsvendsli.dev name',
