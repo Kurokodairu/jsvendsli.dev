@@ -63,8 +63,8 @@ document.querySelectorAll<HTMLAnchorElement>('a[data-m]').forEach((a) => {
 
 const clamp = (n: number) => Math.max(0, Math.min(1, n));
 
-// Lenis sleeps between gestures. Only pull toward nearby sections at the
-// end of a wheel gesture, so a small scroll away from a stop still works.
+// Lenis sleeps between gestures. At the end of a wheel gesture, lock onto a
+// section. Inside a section taller than the screen, scrolling stays free.
 function weightedScroll() {
   const lenis = new Lenis({ autoRaf: true, lerp: 0.09 });
   const work = document.querySelector<HTMLElement>('.work')!;
@@ -81,12 +81,13 @@ function weightedScroll() {
       const end = start + Math.max(0, work.offsetHeight - innerHeight);
       if (y >= start && y <= end) return;
       const stops = [0, start, end, lenis.limit];
-      const stop = stops.reduce((a, b) => Math.abs(y - b) < Math.abs(y - a) ? b : a);
-      const distance = stop - y;
-      const approaching = Math.sign(distance) === Math.sign(deltaY);
-      if (Math.abs(distance) < innerHeight * (approaching ? 0.28 : 0.07)) {
-        lenis.scrollTo(stop, { duration: 0.95, easing: t => 1 - (1 - t) ** 3 });
-      }
+      // Never rest between sections: go on to the next one, or back if it was only a nudge.
+      const above = Math.max(...stops.filter((stop) => stop <= y));
+      const below = Math.min(...stops.filter((stop) => stop >= y));
+      const down = deltaY > 0;
+      const moved = down ? y - above : below - y;
+      const stop = (moved > innerHeight * 0.08) === down ? below : above;
+      if (stop !== y) lenis.scrollTo(stop, { duration: 1.05, easing: t => 1 - (1 - t) ** 3 });
     }, 160);
   });
   addEventListener('pointerdown', cancelSnap);
@@ -108,7 +109,11 @@ function weightedScroll() {
       cancelSnap();
       if (location.hash !== link.hash) history.pushState(null, '', link.hash);
       section.focus({ preventScroll: true });
-      lenis.scrollTo(section, { duration: 1.55, easing: t => (1 - Math.cos(Math.PI * t)) / 2 });
+      // Projects and homelab usually share a screen: stay locked to it.
+      const top = section.getBoundingClientRect().top + scrollY - parseFloat(getComputedStyle(section).scrollMarginTop);
+      const end = work.offsetTop + Math.max(0, work.offsetHeight - innerHeight);
+      const target = !work.contains(section) ? section : Math.max(work.offsetTop, Math.min(top, end));
+      lenis.scrollTo(target, { duration: 1.55, easing: t => (1 - Math.cos(Math.PI * t)) / 2 });
     });
   });
 }

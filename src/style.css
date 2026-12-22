@@ -21,7 +21,7 @@
 
 html { background: #000; color-scheme: dark; }
 @media (prefers-reduced-motion: no-preference) {
-  html:not(.lenis) { scroll-behavior: smooth; scroll-snap-type: y proximity; }
+  html:not(.lenis) { scroll-behavior: smooth; scroll-snap-type: y mandatory; }
   .hero, .work, .contact { scroll-snap-align: start; }
   .hero-text, .hint {
     opacity: calc(1 - var(--fade, 0));
@@ -245,7 +245,6 @@ a:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 @media (max-width: 540px) {
   .top { font-size: 12px; }
   .hint { display: none; }
-  .hero .sub { font-size: min(var(--term), 3.5vw); }
   .top nav a[rel="me"] { display: none; }
 }
 @media (max-width: 365px) {
