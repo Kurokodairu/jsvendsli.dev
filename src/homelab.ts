@@ -11,16 +11,18 @@ type Feed = { up: number; total: number; machines: Machine[] };
 const FEED = 'https://status.jsvendsli.dev/status.json';
 const REFRESH_MS = 60_000;
 
-// what each single-purpose machine is for, shown beside it when there is room
+// what each machine is for (beside it when there is room, otherwise on hover)
 const ABOUT: Record<string, string> = {
-  proxmox: 'the box it all runs on',
-  caddy: 'reverse proxy',
-  adguard: 'DNS and ad blocking',
+  proxmox: 'the one box everything below runs on',
+  docker: 'VM with most of the apps',
+  media: 'movies and shows',
+  caddy: 'reverse proxy for every *.jsvendsli.dev name',
+  adguard: 'DNS and ad blocking for the house',
   files: 'file sharing',
-  homepage: 'dashboard for all this',
-  'uptime-kuma': 'watches everything here',
+  homepage: 'dashboard of all of this',
+  'uptime-kuma': 'watches everything here (and feeds these dots)',
   minecraft: 'server for friends',
-  'home-assistant': 'lights and automations',
+  'home-assistant': 'lights, curtains, automations',
   devserver: 'where this site was built',
 };
 
@@ -65,9 +67,10 @@ function layout(machines: Machine[], cols: number): string[] {
   };
   const itemW = Math.max(...machines.flatMap((m) => items(m).map((i) => i.text.length))) + 4;
 
-  const name = (m: Machine) => `<span class="m">${esc(m.name)}</span>${own(m)}`;
+  const name = (m: Machine) => `<span class="m" title="${esc(ABOUT[m.name] ?? '')}">${esc(m.name)}</span>${own(m)}`;
   const single = [root, ...rest.filter((m) => !m.services.length && !m.helpers)];
   const aboutAt = Math.max(...single.map((m) => labelLen(m) + (m === root ? 0 : 3))) + 2;
+  // all or none: a half-filled column looks broken on phones
   const showAbout = single.every((m) => aboutAt + (ABOUT[m.name] ?? '').length <= cols);
   const about = (m: Machine, indent: number) => showAbout && ABOUT[m.name]
     ? ' '.repeat(aboutAt - indent - labelLen(m)) + `<span class="about">${esc(ABOUT[m.name])}</span>` : '';
@@ -124,9 +127,10 @@ export function initHomelab(): HTMLElement | null {
   }
 
   function summary(feed: Feed | null) {
-    const label = feed ? `${feed.up} of ${feed.total} up` : 'live status unavailable';
-    if (sum!.textContent!.endsWith(label)) return;
-    sum!.innerHTML = feed ? `${dot(feed.up === feed.total)} ${esc(label)}` : label;
+    const label = feed ? `${feed.up}/${feed.total} up` : '';
+    if (sum!.textContent !== (feed ? '● ' + label : '')) {
+      sum!.innerHTML = feed ? `${dot(feed.up === feed.total)} ${esc(label)}` : '';
+    }
   }
 
   async function refresh() {

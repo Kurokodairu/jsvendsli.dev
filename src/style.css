@@ -27,7 +27,7 @@ html { background: #000; color-scheme: dark; }
     opacity: calc(1 - var(--fade, 0));
     transform: translateY(calc(-80px * var(--fade, 0)));
   }
-  .hero :is(.sub, .intro) { animation: appear 1s 1.1s backwards; }
+  .hero .sub { animation: appear 1s 1.1s backwards; }
 }
 @keyframes appear { from { opacity: 0; transform: translateY(12px); } }
 
@@ -105,13 +105,6 @@ main { position: relative; z-index: 1; }
   line-height: 1.55;
   color: var(--dim);
   font-style: italic;
-}
-.hero .intro {
-  max-width: 46ch;
-  margin-top: 0.9em;
-  font-size: clamp(14px, 1.25vw, 19px);
-  line-height: 1.6;
-  color: #c4c4c4;
 }
 .hint {
   position: absolute;
@@ -206,22 +199,16 @@ footer a:hover { color: var(--fg); }
 }
 .homelab, .projects { scroll-margin-top: 12vh; }
 h2 { font: italic clamp(15px, 1.5vw, 22px) var(--mono); color: var(--dim); }
-.projects { font-size: clamp(14px, 1.12vw, 17px); line-height: 1.65; color: #b4b4b4; }
-.projects article {
+.projects ul { list-style: none; padding: 0; margin-top: 1em; }
+.projects li {
   display: grid;
-  grid-template-columns: 12ch minmax(0, 66ch);
-  gap: 0.4em 2ch;
-  margin-top: 2.4em;
+  grid-template-columns: 12ch 1fr;
+  color: #aaa;
+  font-size: clamp(14px, 1.12vw, 17px);
+  line-height: 1.9;
 }
-.projects h2 + article { margin-top: 1.4em; }
-.projects h3 { font: inherit; font-weight: 600; }
-.projects h3 a { color: var(--accent); }
-.projects h3 a:hover { text-decoration: underline; text-underline-offset: 0.2em; }
-.projects .made { margin-top: 0.8em; color: var(--dim); }
-.says { margin-top: 1em; }
-.says div { display: grid; grid-template-columns: 29ch 1fr; gap: 0 2ch; }
-.says dt { color: var(--fg); }
-.says dd { margin: 0; color: var(--dim); }
+.projects a { color: var(--accent); justify-self: start; }
+.projects a:hover { text-decoration: underline; }
 /* Anchor navigation focuses the section. Keep the indicator on its heading. */
 section[tabindex="-1"]:focus { outline: none; }
 section[tabindex="-1"]:focus-visible :is(h1, h2) {
@@ -255,14 +242,10 @@ a:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 .dot.up { color: var(--accent); }
 .dot.down { color: #ff5f5f; animation: blink 1.06s steps(1) infinite; }
 
-@media (max-width: 700px) {
-  .projects article { grid-template-columns: minmax(0, 1fr); }
-  .says div { grid-template-columns: 1fr; }
-  .says div + div { margin-top: 0.7em; }
-}
 @media (max-width: 540px) {
   .top { font-size: 12px; }
   .hint { display: none; }
+  .hero .sub { font-size: min(var(--term), 3.5vw); }
   .top nav a[rel="me"] { display: none; }
 }
 @media (max-width: 365px) {
