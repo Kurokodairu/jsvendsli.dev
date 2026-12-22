@@ -220,6 +220,7 @@ async function loadCroc() {
     const dt = Math.max(0, Math.min((now - last) / 1000, 0.05));
     last = now;
     if (reduced) {
+      state.x = -0.75;
       state.scale = 0.88;
       state.intro = 1;
       state.scramble = 0;
@@ -235,11 +236,11 @@ async function loadCroc() {
       const rise = clamp((progress - riseStart) / (bottom - riseStart));
       const wide = innerWidth >= innerHeight;
       state.scatter = fall - rise;
-      state.x = wide ? 3.7 * rise : 0;
+      state.x = -0.75 + (wide ? 3.6 * rise : 0); // the head is nearer, so balance it
       state.y = 0.4 + 0.8 * fall + (wide ? -2.1 : 0.1) * rise;
-      state.scale = 1 - (wide ? 0.58 : 0.05) * rise;
+      state.scale = 0.94 - (wide ? 0.52 : 0.05) * rise;
     }
-    render(now / 1000, dt);
+    render((now - start) / 1000);
     // No polling while scattered, hidden or static. Scroll and resize wake us.
     if (!reduced && (state.scatter < 1 || target < fallEnd || target > riseStart)) invalidate();
     else progress = target;

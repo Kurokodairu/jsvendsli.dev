@@ -10,7 +10,7 @@
 
 :root {
   --fg: #ededed;
-  --dim: #7a7a7a;
+  --dim: #8c8c8c;
   --accent: #7dffa0;
   --term: clamp(17px, 2.3vw, 38px);
   --mono: "JetBrains Mono Variable", ui-monospace, Menlo, Consolas, monospace;
@@ -27,7 +27,7 @@ html { background: #000; color-scheme: dark; }
     opacity: calc(1 - var(--fade, 0));
     transform: translateY(calc(-80px * var(--fade, 0)));
   }
-  .hero .sub { animation: appear 1s 1.1s backwards; }
+  .hero :is(.sub, .intro) { animation: appear 1s 1.1s backwards; }
 }
 @keyframes appear { from { opacity: 0; transform: translateY(12px); } }
 
@@ -59,7 +59,7 @@ a { color: inherit; text-decoration: none; }
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 22px clamp(20px, 4vw, 48px);
+  padding: 8px clamp(20px, 4vw, 48px);
   font-family: var(--mono);
   font-size: 13px;
   letter-spacing: 0.02em;
@@ -67,6 +67,7 @@ a { color: inherit; text-decoration: none; }
 }
 .top .mark span { color: var(--dim); }
 .top nav { display: flex; gap: clamp(12px, 3vw, 28px); }
+.top a { padding-block: 14px; }
 .top nav a { color: var(--dim); transition: color .2s; }
 .top nav a:hover { color: var(--fg); }
 
@@ -74,13 +75,14 @@ main { position: relative; z-index: 1; }
 
 .hero, .work, .contact {
   min-height: 100vh;
+  min-height: 100svh;
   padding: 0 clamp(20px, 6vw, 96px);
   display: flex;
   flex-direction: column;
   justify-content: center;
 }
 
-.hero { position: relative; justify-content: flex-end; padding-bottom: clamp(40px, 9vh, 96px); }
+.hero { position: relative; z-index: 1; justify-content: flex-end; padding-bottom: clamp(40px, 9vh, 96px); }
 .fallback {
   position: absolute;
   top: 45%;
@@ -103,6 +105,13 @@ main { position: relative; z-index: 1; }
   line-height: 1.55;
   color: var(--dim);
   font-style: italic;
+}
+.hero .intro {
+  max-width: 46ch;
+  margin-top: 0.9em;
+  font-size: clamp(14px, 1.25vw, 19px);
+  line-height: 1.6;
+  color: #c4c4c4;
 }
 .hint {
   position: absolute;
@@ -153,6 +162,7 @@ footer span {
   text-align: right;
   overflow-wrap: anywhere;
 }
+footer a { padding-block: 8px; margin-block: -8px; }
 footer a:hover { color: var(--fg); }
 
 .contact { padding-top: 10vh; font-size: min(var(--term), 4.1vw); }
@@ -172,6 +182,7 @@ footer a:hover { color: var(--fg); }
 .code .v { color: var(--fg); }
 .code .key { color: #cfcfcf; }
 .code .p { color: #5c5c5c; }
+.code .s, .code a { padding-block: 0.3em; }
 .code .s {
   color: var(--accent);
   background-image: linear-gradient(var(--accent), var(--accent));
@@ -183,20 +194,34 @@ footer a:hover { color: var(--fg); }
 .code .s:hover { background-size: 100% 1px; }
 .code .cursor { width: 0.6em; height: 1.05em; vertical-align: -0.18em; }
 
-.work { padding-block: 12vh 6vh; gap: clamp(36px, 7vh, 84px); }
-.homelab { scroll-margin-top: 12vh; }
-.projects { scroll-margin-top: 64vh; }
-h2 { font: italic clamp(14px, 1.5vw, 22px) var(--mono); color: var(--dim); }
-.projects ul { list-style: none; padding: 0; margin-top: 1em; }
-.projects li {
-  display: grid;
-  grid-template-columns: 12ch 1fr;
-  color: #aaa;
-  font-size: clamp(13px, 1.12vw, 17px);
-  line-height: 1.9;
+/* Solid, so the falling croc drops behind this section instead of over its text. */
+.work { position: relative; padding-block: 14vh 10vh; gap: clamp(56px, 10vh, 112px); background: #000; }
+.work::before {
+  content: "";
+  position: absolute;
+  inset: auto 0 100%;
+  height: 14vh;
+  background: linear-gradient(transparent, #000);
+  pointer-events: none;
 }
-.projects a { color: var(--accent); justify-self: start; }
-.projects a:hover { text-decoration: underline; }
+.homelab, .projects { scroll-margin-top: 12vh; }
+h2 { font: italic clamp(15px, 1.5vw, 22px) var(--mono); color: var(--dim); }
+.projects { font-size: clamp(14px, 1.12vw, 17px); line-height: 1.65; color: #b4b4b4; }
+.projects article {
+  display: grid;
+  grid-template-columns: 12ch minmax(0, 66ch);
+  gap: 0.4em 2ch;
+  margin-top: 2.4em;
+}
+.projects h2 + article { margin-top: 1.4em; }
+.projects h3 { font: inherit; font-weight: 600; }
+.projects h3 a { color: var(--accent); }
+.projects h3 a:hover { text-decoration: underline; text-underline-offset: 0.2em; }
+.projects .made { margin-top: 0.8em; color: var(--dim); }
+.says { margin-top: 1em; }
+.says div { display: grid; grid-template-columns: 29ch 1fr; gap: 0 2ch; }
+.says dt { color: var(--fg); }
+.says dd { margin: 0; color: var(--dim); }
 /* Anchor navigation focuses the section. Keep the indicator on its heading. */
 section[tabindex="-1"]:focus { outline: none; }
 section[tabindex="-1"]:focus-visible :is(h1, h2) {
@@ -215,22 +240,29 @@ a:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 .hl-sum { color: var(--dim); }
 .tree {
   font-family: var(--mono);
-  font-size: clamp(11px, 1.12vw, 17px);
+  font-size: clamp(12px, 1.12vw, 17px);
   line-height: 1.75;
   white-space: pre;
   overflow: hidden;
   color: #9a9a9a;
 }
-.tree .m { color: var(--fg); cursor: help; }
+.tree .m { color: var(--fg); }
+.tree .about { color: var(--dim); }
 .tree .br { color: #3c3c3c; }
-.tree .svc.dim { color: #5c5c5c; }
+.tree .svc.dim { color: var(--dim); }
 .waiting .ln { clip-path: inset(0 100% 0 0); }
-.dot { color: #333; transition: color .4s; }
+.dot { color: #4a4a4a; transition: color .4s; }
 .dot.up { color: var(--accent); }
 .dot.down { color: #ff5f5f; animation: blink 1.06s steps(1) infinite; }
 
+@media (max-width: 700px) {
+  .projects article { grid-template-columns: minmax(0, 1fr); }
+  .says div { grid-template-columns: 1fr; }
+  .says div + div { margin-top: 0.7em; }
+}
 @media (max-width: 540px) {
   .top { font-size: 12px; }
+  .hint { display: none; }
   .top nav a[rel="me"] { display: none; }
 }
 @media (max-width: 365px) {

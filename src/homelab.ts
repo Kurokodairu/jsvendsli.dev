@@ -11,18 +11,16 @@ type Feed = { up: number; total: number; machines: Machine[] };
 const FEED = 'https://status.jsvendsli.dev/status.json';
 const REFRESH_MS = 60_000;
 
-// what each machine is for (shown on hover)
+// what each single-purpose machine is for, shown beside it when there is room
 const ABOUT: Record<string, string> = {
-  proxmox: 'the one box everything below runs on',
-  docker: 'VM with most of the apps',
-  media: 'movies and shows',
-  caddy: 'reverse proxy for every *.jsvendsli.dev name',
-  adguard: 'DNS and ad blocking for the house',
+  proxmox: 'the box it all runs on',
+  caddy: 'reverse proxy',
+  adguard: 'DNS and ad blocking',
   files: 'file sharing',
-  homepage: 'dashboard of all of this',
-  'uptime-kuma': 'watches everything here (and feeds these dots)',
+  homepage: 'dashboard for all this',
+  'uptime-kuma': 'watches everything here',
   minecraft: 'server for friends',
-  'home-assistant': 'lights, curtains, automations',
+  'home-assistant': 'lights and automations',
   devserver: 'where this site was built',
 };
 
@@ -67,17 +65,24 @@ function layout(machines: Machine[], cols: number): string[] {
   };
   const itemW = Math.max(...machines.flatMap((m) => items(m).map((i) => i.text.length))) + 4;
 
+  const name = (m: Machine) => `<span class="m">${esc(m.name)}</span>${own(m)}`;
+  const single = [root, ...rest.filter((m) => !m.services.length && !m.helpers)];
+  const aboutAt = Math.max(...single.map((m) => labelLen(m) + (m === root ? 0 : 3))) + 2;
+  const showAbout = single.every((m) => aboutAt + (ABOUT[m.name] ?? '').length <= cols);
+  const about = (m: Machine, indent: number) => showAbout && ABOUT[m.name]
+    ? ' '.repeat(aboutAt - indent - labelLen(m)) + `<span class="about">${esc(ABOUT[m.name])}</span>` : '';
+
   const lines: string[] = [];
-  lines.push(`<span class="m" title="${esc(ABOUT[root.name] ?? '')}">${esc(root.name)}</span>${own(root)}`);
+  lines.push(name(root) + about(root, 0));
 
   rest.forEach((m, i) => {
     const last = i === rest.length - 1;
     const branch = last ? '└─ ' : '├─ ';
     const cont = last ? '   ' : '│  ';
-    const label = `<span class="m" title="${esc(ABOUT[m.name] ?? '')}">${esc(m.name)}</span>${own(m)}`;
+    const label = name(m);
     const fill = ' ' + '─'.repeat(Math.max(1, nameW - labelLen(m) - 1)) + ' ';
     const list = items(m);
-    if (!list.length) { lines.push(`<span class="br">${branch}</span>${label}`); return; } // single-purpose machine
+    if (!list.length) { lines.push(`<span class="br">${branch}</span>${label}${about(m, 3)}`); return; } // single-purpose machine
     const pad = (it: { text: string; html: string }) => it.html + ' '.repeat(Math.max(1, itemW - it.text.length - 2));
 
     // services on the machine's own line, unless wrapping under it fits more per row (phones)
@@ -119,10 +124,9 @@ export function initHomelab(): HTMLElement | null {
   }
 
   function summary(feed: Feed | null) {
-    const label = feed ? `${feed.up}/${feed.total} up` : '';
-    if (sum!.textContent !== (feed ? '● ' + label : '')) {
-      sum!.innerHTML = feed ? `${dot(feed.up === feed.total)} ${esc(label)}` : '';
-    }
+    const label = feed ? `${feed.up} of ${feed.total} up` : 'live status unavailable';
+    if (sum!.textContent!.endsWith(label)) return;
+    sum!.innerHTML = feed ? `${dot(feed.up === feed.total)} ${esc(label)}` : label;
   }
 
   async function refresh() {
@@ -142,7 +146,7 @@ export function initHomelab(): HTMLElement | null {
 
   function measure() {
     const width = Math.floor(pre!.clientWidth / charWidth(pre!));
-    if (width === cols) return;
+    if (width === cols || width <= 0) return;
     cols = width;
     render();
   }
@@ -150,7 +154,6 @@ export function initHomelab(): HTMLElement | null {
   document.fonts.ready.then(measure);
   refresh();
   setInterval(() => { if (!document.hidden) refresh(); }, REFRESH_MS);
-  let t = 0;
-  window.addEventListener('resize', () => { clearTimeout(t); t = window.setTimeout(measure, 150); });
+  new ResizeObserver(measure).observe(pre);
   return pre;
 }
